@@ -15,6 +15,11 @@ const CONFIG = {
   SUPABASE_URL: "https://epedebihqfvwpksprvep.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwZWRlYmlocWZ2d3Brc3BydmVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3OTI1NzAsImV4cCI6MjEwMDM2ODU3MH0.X7wBVSYpeykcEszoURkn0Jzn1U1YIsVTMaLmS2kKmU8",
   SUPABASE_TABLE: "submissions",
+
+  // Google Sheet (Apps Script web app) — client-friendly live view of submissions.
+  // SHEETS_SECRET must match the SECRET constant in the Apps Script.
+  SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycbw-W530XfeHeK8oOE06XCGL58wSEOHTk8nvWbMlrQYz8Me4x1qcZ5N46aYT0Mbwn7r0/exec",
+  SHEETS_SECRET: "rw-live-2026",
 };
 
 /* ===== Nav: mobile toggle + scroll shadow ===== */
@@ -81,11 +86,14 @@ form?.addEventListener("submit", async (e) => {
   submitBtn.disabled = true;
 
   try {
-    // 1) Store in Supabase database (if configured)
-    await saveToSupabase(data);
-
-    // 2) Send the email via Formspree (if configured)
+    // 1) Send the email via Formspree (critical path)
     await sendToFormspree(data);
+
+    // 2) Store in Supabase database (best-effort — never blocks the email)
+    saveToSupabase(data).catch((err) => console.warn("Supabase save skipped:", err));
+
+    // 3) Append to the Google Sheet (best-effort — client-friendly view)
+    saveToSheet(data).catch((err) => console.warn("Sheet save skipped:", err));
 
     setStatus("💜 Thank you! Your message has been sent — we'll be in touch soon.", "success");
     form.reset();
@@ -138,6 +146,22 @@ async function saveToSupabase(data) {
     }
   );
   if (!res.ok) throw new Error("Supabase insert failed");
+}
+
+async function saveToSheet(data) {
+  if (!CONFIG.SHEETS_ENDPOINT) {
+    console.warn("Google Sheet endpoint not set — skipping.");
+    return;
+  }
+  // Apps Script web apps don't send CORS headers, so use no-cors + text/plain
+  // (a "simple" request that skips preflight). We can't read the response, which
+  // is fine for a best-effort write.
+  await fetch(CONFIG.SHEETS_ENDPOINT, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...data, secret: CONFIG.SHEETS_SECRET }),
+  });
 }
 
 function setStatus(msg, type) {
