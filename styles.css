@@ -415,8 +415,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   .float-card--out { left: 0; }
 }
 @media (max-width: 520px) {
+  .hero { padding: 2.75rem 0 4rem; }
   .hero__visual { display: none; }
-  .hero__mobile-media { display: block; }
+  .hero__mobile-media { display: block; order: -1; margin: 0 0 1.8rem; }
 }
 
 /* =====================================================================
