@@ -78,6 +78,23 @@ const form = document.getElementById("contactForm");
 const statusEl = document.getElementById("formStatus");
 const submitBtn = document.getElementById("formSubmit");
 
+// Pre-select the "interest" dropdown from a ?interest= link (conversion CTAs).
+(function presetInterest() {
+  if (!form) return;
+  const key = new URLSearchParams(location.search).get("interest");
+  if (!key) return;
+  const map = {
+    mentor: "Become a mentor",
+    join: "Join a program",
+    partner: "Partner (employer)",
+    volunteer: "Volunteer",
+    donate: "Support / Donate",
+  };
+  const sel = form.querySelector('select[name="interest"]');
+  const val = map[key.toLowerCase()];
+  if (sel && val) sel.value = val;
+})();
+
 form?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form).entries());

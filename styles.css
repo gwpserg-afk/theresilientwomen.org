@@ -408,7 +408,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   }
   .nav__links.open { transform: translateX(0); }
   .nav__toggle { display: flex; }
-  .mv, .grid--3, .contact { grid-template-columns: 1fr; }
+  .mv, .contact { grid-template-columns: 1fr; }
+  .grid--3 { grid-template-columns: repeat(2, 1fr); }
   .hero__inner { grid-template-columns: 1fr; gap: 2.5rem; }
   .hero__visual { min-height: 300px; margin-top: .5rem; }
   .story-card { margin: 0 auto; }
@@ -418,6 +419,34 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   .hero { padding: 2.75rem 0 4rem; }
   .hero__visual { display: none; }
   .hero__mobile-media { display: block; order: -1; margin: 0 0 1.8rem; }
+}
+
+/* ===== Polish v2 — spacing, mobile, delights ===== */
+section[id] { scroll-margin-top: 86px; }
+.btn:active { transform: translateY(0) scale(.99); }
+.involve { transition: transform .2s ease, box-shadow .2s ease; }
+.involve:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
+/* animated underline on nav links */
+.nav__links a { position: relative; }
+.nav__links a::after {
+  content: ""; position: absolute; left: 0; right: 100%; bottom: -5px; height: 2px;
+  background: var(--purple-500); border-radius: 2px; transition: right .25s ease;
+}
+.nav__links a:hover::after, .nav__links a.active::after { right: 0; }
+
+@media (max-width: 640px) {
+  .section { padding: 3.4rem 0; }
+  .section__head { margin-bottom: 2.2rem; }
+  .cta-band { padding: 2rem 1.6rem; }
+  .cta-band__text h3 { font-size: 1.4rem; }
+  .callout { padding: 2.2rem 1.5rem; }
+  .callout h3 { font-size: 1.5rem; }
+  .feature__panel { padding: 1.8rem; }
+  .page-hero { padding: 4rem 0 3rem; }
+  .footer { padding: 3rem 0 1.6rem; }
+}
+@media (max-width: 560px) {
+  .grid--3 { grid-template-columns: 1fr; }
 }
 
 /* =====================================================================
