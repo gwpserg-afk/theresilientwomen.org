@@ -449,6 +449,25 @@ section[id] { scroll-margin-top: 86px; }
   .grid--3 { grid-template-columns: 1fr; }
 }
 
+/* ===== Mobile optimization pass ===== */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+@media (max-width: 480px) {
+  .btn { padding: .95rem 1.4rem; }              /* larger, thumb-friendly tap targets */
+  .hero__cta { flex-direction: column; align-items: stretch; }
+  .hero__cta .btn { width: 100%; }
+  .cta-band { text-align: center; }
+  .cta-band__text { width: 100%; }
+  .cta-band .btn, .callout .btn { width: 100%; }
+  .feature__body > .btn { width: 100%; }
+  .nav__name { font-size: .98rem; }
+  .hero__trust { gap: .8rem 1.3rem; }
+}
+@media (max-width: 380px) {
+  .nav__name { font-size: .88rem; }
+  .nav__cta { padding: .5rem .85rem; font-size: .82rem; }
+}
+
 /* =====================================================================
    MULTI-PAGE COMPONENTS
    ===================================================================== */
