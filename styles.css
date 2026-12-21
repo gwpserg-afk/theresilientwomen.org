@@ -574,3 +574,15 @@ body { overflow-x: clip; }
   .pathway__step { flex: 0 0 40%; }
   .pathway__step::after { display: none; }
 }
+
+/* ===== Additions for Signature Program, Beyond the Classroom, Donate, Resources ===== */
+.grid--auto { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.signature-photo { width: 100%; max-width: 560px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 18px; margin: 0 auto 2.5rem; display: block; box-shadow: 0 18px 40px rgba(75,29,107,.18); }
+.resource-list { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .45rem; }
+.resource-list li { font-size: .95rem; }
+.resource-list span { color: var(--text-muted, #5b5468); }
+[hidden] { display: none !important; }
+.donate-online { text-align: center; margin-top: 2rem; }
+
+/* Off-canvas mobile nav sits outside the viewport by design; clip so the page cannot scroll sideways. */
+html, body { overflow-x: clip; }

@@ -5,29 +5,28 @@
    Both are optional to build the site; the form degrades gracefully.
    --------------------------------------------------------------- */
 const CONFIG = {
-  // Formspree: create a form at https://formspree.io → paste the endpoint.
-  // e.g. "https://formspree.io/f/xxxxxxxx"
-  FORMSPREE_ENDPOINT: "https://formspree.io/f/xojgnglp",
-
-  // Supabase (optional database of submissions):
-  // Project URL + anon public key from supabase.com → Settings → API.
-  // Table `submissions` with columns: name, email, phone, interest, message, created_at.
-  SUPABASE_URL: "https://epedebihqfvwpksprvep.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwZWRlYmlocWZ2d3Brc3BydmVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3OTI1NzAsImV4cCI6MjEwMDM2ODU3MH0.X7wBVSYpeykcEszoURkn0Jzn1U1YIsVTMaLmS2kKmU8",
-  SUPABASE_TABLE: "submissions",
-
-  // Google Sheet (Apps Script web app) — client-friendly live view of submissions.
-  // SHEETS_SECRET must match the SECRET constant in the Apps Script.
-  SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycbw-W530XfeHeK8oOE06XCGL58wSEOHTk8nvWbMlrQYz8Me4x1qcZ5N46aYT0Mbwn7r0/exec",
-  SHEETS_SECRET: "rw-live-2026",
+  // Donation link (Stripe later). Leave "" until the processor is set up:
+  // the Donate page then shows "Contact us to give" instead of a payment button.
+  DONATE_URL: "",
 };
+
+/* ===== Donate: one-line Stripe hook. When CONFIG.DONATE_URL is set, every
+   [data-donate-url] link goes there and the "Give online" block appears. ===== */
+if (CONFIG.DONATE_URL) {
+  document.querySelectorAll("[data-donate-url]").forEach((a) => (a.href = CONFIG.DONATE_URL));
+  const box = document.getElementById("donateOnline");
+  if (box) box.hidden = false;
+}
 
 /* ===== Nav: mobile toggle + scroll shadow ===== */
 const nav = document.getElementById("nav");
 const navToggle = document.getElementById("navToggle");
 const navLinks = document.getElementById("navLinks");
 
-navToggle?.addEventListener("click", () => navLinks.classList.toggle("open"));
+navToggle?.addEventListener("click", () => {
+  const open = navLinks.classList.toggle("open");
+  navToggle.setAttribute("aria-expanded", String(open));
+});
 navLinks?.querySelectorAll("a").forEach((a) =>
   a.addEventListener("click", () => navLinks.classList.remove("open"))
 );
@@ -73,7 +72,7 @@ if (heroVisual && hero && !reduceMotion && window.matchMedia("(min-width: 861px)
   });
 }
 
-/* ===== Contact form: Formspree (email) + Supabase (database) ===== */
+/* ===== Contact form: posts to the /api/submit serverless function (no secrets in the browser) ===== */
 const form = document.getElementById("contactForm");
 const statusEl = document.getElementById("formStatus");
 const submitBtn = document.getElementById("formSubmit");
@@ -84,11 +83,13 @@ const submitBtn = document.getElementById("formSubmit");
   const key = new URLSearchParams(location.search).get("interest");
   if (!key) return;
   const map = {
-    mentor: "Become a mentor",
-    join: "Join a program",
-    partner: "Partner (employer)",
-    volunteer: "Volunteer",
-    donate: "Support / Donate",
+    mentor: "Volunteering",
+    join: "Joining the Program (Participant Interest List)",
+    partner: "Partnership",
+    volunteer: "Volunteering",
+    donate: "Donating",
+    sponsor: "Sponsoring a Woman",
+    veteran: "Women Veterans Services",
   };
   const sel = form.querySelector('select[name="interest"]');
   const val = map[key.toLowerCase()];
@@ -103,15 +104,12 @@ form?.addEventListener("submit", async (e) => {
   submitBtn.disabled = true;
 
   try {
-    // 1) Send the email via Formspree (critical path)
-    await sendToFormspree(data);
-
-    // 2) Store in Supabase database (best-effort — never blocks the email)
-    saveToSupabase(data).catch((err) => console.warn("Supabase save skipped:", err));
-
-    // 3) Append to the Google Sheet (best-effort — client-friendly view)
-    saveToSheet(data).catch((err) => console.warn("Sheet save skipped:", err));
-
+    const res = await fetch("/api/submit", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, source_page: location.pathname }),
+    });
+    if (!res.ok) throw new Error("submit failed: " + res.status);
     setStatus("💜 Thank you! Your message has been sent — we'll be in touch soon.", "success");
     form.reset();
   } catch (err) {
@@ -124,62 +122,6 @@ form?.addEventListener("submit", async (e) => {
     submitBtn.disabled = false;
   }
 });
-
-async function sendToFormspree(data) {
-  if (!CONFIG.FORMSPREE_ENDPOINT) {
-    console.warn("Formspree endpoint not set — skipping email send.");
-    return;
-  }
-  const res = await fetch(CONFIG.FORMSPREE_ENDPOINT, {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Formspree submission failed");
-}
-
-async function saveToSupabase(data) {
-  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) {
-    console.warn("Supabase not set — skipping database save.");
-    return;
-  }
-  const res = await fetch(
-    `${CONFIG.SUPABASE_URL}/rest/v1/${CONFIG.SUPABASE_TABLE}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: CONFIG.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        name: data.name,
-        email: data.email,
-        phone: data.phone || null,
-        interest: data.interest,
-        message: data.message,
-      }),
-    }
-  );
-  if (!res.ok) throw new Error("Supabase insert failed");
-}
-
-async function saveToSheet(data) {
-  if (!CONFIG.SHEETS_ENDPOINT) {
-    console.warn("Google Sheet endpoint not set — skipping.");
-    return;
-  }
-  // Apps Script web apps don't send CORS headers, so use no-cors + text/plain
-  // (a "simple" request that skips preflight). We can't read the response, which
-  // is fine for a best-effort write.
-  await fetch(CONFIG.SHEETS_ENDPOINT, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ ...data, secret: CONFIG.SHEETS_SECRET }),
-  });
-}
 
 function setStatus(msg, type) {
   statusEl.textContent = msg;
