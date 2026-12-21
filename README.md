@@ -13,28 +13,27 @@ The form calls `/api/submit`, which only exists on Vercel. To test the form loca
 
 ## Environment variables (Vercel → Project → Settings → Environment Variables)
 
-Set these in **Production** and **Preview**. Never put them in `script.js` or any HTML file.
+Set in **Production** and **Preview**. Never put them in `script.js` or any HTML file.
 
 | Variable | Required | What it is |
 |---|---|---|
-| `FORMSPREE_ENDPOINT` | **yes** | Formspree form endpoint, e.g. `https://formspree.io/f/xxxxxxxx`. Sends the email notification. |
-| `SHEETS_WEBHOOK_URL` | no | Google Apps Script web app `/exec` URL. Appends a row to the team sheet. |
-| `SHEETS_SECRET` | no | Shared secret the Apps Script checks before writing. Must match its `SECRET` constant. |
-| `SUPABASE_URL` | no | Project URL. Only if a live Supabase project with a `submissions` table exists. |
-| `SUPABASE_SERVICE_ROLE_KEY` | no | Server-only key for inserts. Server-side only. Never prefix with `NEXT_PUBLIC_` or expose in the browser. |
-| `SUPABASE_TABLE` | no | Defaults to `submissions`. |
+| `FORMSPREE_ENDPOINT` | **yes** | Formspree form endpoint, e.g. `https://formspree.io/f/xxxxxxxx`. Every contact submission is emailed through it. |
 
-Without `FORMSPREE_ENDPOINT` the form returns an error and shows the fallback email address. Sheets and Supabase are best-effort and never block the response.
+Without `FORMSPREE_ENDPOINT` the form returns an error and the visitor is shown the fallback email address.
 
-## Rotation required before launch
+## Secret rotation
 
-The previous site shipped these values in `script.js`, which is public. Treat them as compromised:
+The previous site shipped a Google Apps Script secret in `script.js`. That path is removed, but the old value is still in git history and was public. In Google Apps Script, delete the old web-app deployment so its URL stops accepting writes. Nothing in this repo uses it any more.
 
-1. **Google Apps Script (Sheets)** — open the script, change the `SECRET` constant to a new random string, then **Deploy → Manage deployments → New version**. Copy the new `/exec` URL. Set `SHEETS_WEBHOOK_URL` and `SHEETS_SECRET` in Vercel. Delete the old deployment, since its URL is already public.
-2. **Supabase** — the project in the old config (`epedebihqfvwpksprvep`) does not resolve (NXDOMAIN). Either restore it or create a new project. Run `supabase-schema.sql` in the SQL editor. Then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Rotate the old anon key if that project is still in use.
-3. **Formspree** — the endpoint itself is not a secret, but if you want to stop spam, rotate it in Formspree and update `FORMSPREE_ENDPOINT`.
+## Online giving (Stripe)
 
-Git history still contains the old secret. Rotation is what makes it safe. Rewriting history is not required.
+The Donate page shows "Online giving coming soon" until you set one line in `script.js`:
+
+```js
+const CONFIG = { DONATE_URL: "https://buy.stripe.com/your-payment-link" };
+```
+
+When it is set, every Donate button goes straight to that link and the Donate page shows a "Give online" button.
 
 ## Pages
 
@@ -46,7 +45,7 @@ Git history still contains the old secret. Rotation is what makes it safe. Rewri
 | `/women-veterans.html` | Women Veterans (new) |
 | `/get-involved.html` | Get Involved |
 | `/contact.html?type=participant\|veteran\|partner\|sponsor\|volunteer\|donate` | Contact (pre-selects the interest) |
-| `/donate` | **Placeholder.** No page exists yet, so this serves the 404 page. Replace with the Stripe link when it's ready. Every Donate button carries `data-donate-url="/donate"`. |
+| `/donate` | Donate page (mission, what gifts fund, contact to give or sponsor). Stripe link via `CONFIG.DONATE_URL` in `script.js`. |
 
 ## Notes
 - Images live in `images/`. Credits are in `images/CREDITS.md`.

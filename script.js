@@ -2,6 +2,29 @@
    No secrets live in this file. The contact form posts to /api/submit, a
    Vercel serverless function that holds every key in environment variables. */
 
+/* ===== CONFIG — the only line to change when online giving is ready ===== */
+const CONFIG = {
+  // Stripe Payment Link, e.g. "https://buy.stripe.com/xxxx". Leave "" until it exists.
+  DONATE_URL: "",
+};
+
+// When DONATE_URL is set, every Donate button goes straight to it and the
+// donate page reveals its "Give online" button.
+if (CONFIG.DONATE_URL) {
+  document.querySelectorAll("[data-donate-url]").forEach((a) => {
+    a.href = CONFIG.DONATE_URL;
+    a.target = "_blank";
+    a.rel = "noopener";
+  });
+  const online = document.getElementById("donateOnline");
+  if (online) {
+    online.href = CONFIG.DONATE_URL;
+    online.target = "_blank";
+    online.rel = "noopener";
+    online.hidden = false;
+  }
+}
+
 /* ===== Nav: mobile toggle + scroll shadow ===== */
 const nav = document.getElementById("nav");
 const navToggle = document.getElementById("navToggle");
